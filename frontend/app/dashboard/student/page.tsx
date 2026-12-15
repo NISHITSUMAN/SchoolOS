@@ -1,5 +1,9 @@
-import { RoleDashboard } from "@/components/dashboards/role-dashboard";
+import { Workspace } from "@/components/testing/dashboards/workspace";
 
 export default function StudentDashboardPage() {
-  return <RoleDashboard role="student" />;
+  return (
+    <div className="testing-scope">
+      <Workspace initialRole="Student" />
+    </div>
+  );
 }
