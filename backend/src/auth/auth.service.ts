@@ -24,11 +24,8 @@ export class AuthService {
       where: { email },
       select: { role: true, passwordHash: true, id: true, email: true },
     });
-    console.log(user);
 
     if (!user) throw new UnauthorizedException('Invalid email or password');
-
-    console.log(user);
 
     const isPasswordValid = await verify(user.passwordHash, password);
 

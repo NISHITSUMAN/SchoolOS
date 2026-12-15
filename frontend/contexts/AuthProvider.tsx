@@ -6,8 +6,15 @@ import {
   StudentUserResponseDto,
   SchoolResponseDto,
 } from "@/lib/api";
-import { useRouter } from "next/navigation";
-import React, { createContext, useContext, useEffect, useState } from "react";
+import { dashboardPathForRole, roleCanAccessPath } from "@/lib/auth";
+import { usePathname, useRouter } from "next/navigation";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import { toast } from "sonner";
 
 export type UserResponseDto =
@@ -21,6 +28,7 @@ interface AuthContext {
   setUser: (user: UserResponseDto) => void;
   school: SchoolResponseDto | null;
   setSchool: (school: SchoolResponseDto) => void;
+  signOut: () => void;
 }
 
 const AuthContext = createContext<AuthContext | null>(null);
@@ -37,59 +45,60 @@ export default function AuthProvider({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [user, setUser] = useState<UserResponseDto | null>(null);
   const [school, setSchool] = useState<SchoolResponseDto | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
     const load = async () => {
-      const access_token = localStorage.getItem("access_token");
-      if (!access_token) {
-        router.replace("/auth");
-        setIsLoading(false);
+      const accessToken = localStorage.getItem("access_token");
+      if (!accessToken) {
+        router.replace("/login");
+        if (active) setIsLoading(false);
         return;
       }
 
       try {
-        const [userRes, schoolRes] = await Promise.all([
-          api.users.usersControllerFindMeV1({
-            auth: access_token,
-          }),
-          api.schools.schoolsControllerFindMySchoolV1({
-            auth: access_token,
-          }),
-        ]);
+        const userRes = await api.users.usersControllerFindMeV1({
+          auth: accessToken,
+        });
 
         if (userRes.error) {
           console.error("Failed to load authenticated user:", userRes.error);
           toast.error("Unable to load your account", {
             description: userRes.error.message,
           });
-          router.replace("/auth");
+          localStorage.removeItem("access_token");
+          router.replace("/login");
           return;
         }
 
+        if (!active) return;
         setUser(userRes.data);
-        if (schoolRes.error) {
-          console.error("Failed to load school:", schoolRes.error);
-          toast.error("Unable to load school", {
-            description: schoolRes.error.message,
+        try {
+          const schoolRes = await api.schools.schoolsControllerFindMySchoolV1({
+            auth: accessToken,
           });
-        } else {
-          setSchool(schoolRes.data);
+          if (schoolRes.error) {
+            console.error("Failed to load school:", schoolRes.error);
+            toast.error("Unable to load school", {
+              description: schoolRes.error.message,
+            });
+          } else if (active) {
+            setSchool(schoolRes.data);
+          }
+        } catch (error) {
+          console.error("Failed to load school:", error);
+          toast.error("Unable to load school", {
+            description:
+              error instanceof Error ? error.message : "Please try again.",
+          });
         }
 
-        if (userRes.data.role === "school_admin") {
-          router.push("/dashboard/admin");
-        }
-        if (userRes.data.role === "parent") {
-          router.push("/dashboard/parent");
-        }
-        if (userRes.data.role === "student") {
-          router.push("/dashboard/student");
-        }
-        if (userRes.data.role === "teacher") {
-          router.push("/dashboard/staff");
+        if (!roleCanAccessPath(userRes.data.role, pathname)) {
+          router.replace(dashboardPathForRole(userRes.data.role));
         }
       } catch (error) {
         console.error("Failed to load authentication data:", error);
@@ -97,19 +106,30 @@ export default function AuthProvider({
           description:
             error instanceof Error ? error.message : "Please try again.",
         });
-        router.replace("/");
+        localStorage.removeItem("access_token");
+        router.replace("/login");
       } finally {
-        setIsLoading(false);
+        if (active) setIsLoading(false);
       }
     };
     load();
+    return () => {
+      active = false;
+    };
+  }, [pathname, router]);
+
+  const signOut = useCallback(() => {
+    localStorage.removeItem("access_token");
+    setUser(null);
+    setSchool(null);
+    router.replace("/login");
   }, [router]);
 
-  return !isLoading ? (
-    <AuthContext.Provider value={{ user, setUser, school, setSchool }}>
+  return !isLoading && user && roleCanAccessPath(user.role, pathname) ? (
+    <AuthContext.Provider
+      value={{ user, setUser, school, setSchool, signOut }}
+    >
       {children}
     </AuthContext.Provider>
-  ) : (
-    <></>
-  );
+  ) : null;
 }

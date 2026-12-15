@@ -47,12 +47,12 @@ export default function Header() {
         </nav>
 
         <div className="flex items-center gap-3">
-          <Link href="/auth">
+          <Link href="/register">
             <Button className="cursor-pointer border border-zinc-200 bg-white text-black hover:bg-zinc-100">
               Register School
             </Button>
           </Link>
-          <Link href="/auth">
+          <Link href="/login">
             <Button className="cursor-pointer">
               Login
               <ArrowRight />

@@ -1,8 +1,8 @@
  "use client"
-import { usePathname } from "next/navigation"
  import React from "react"
  import Header from "@/components/parents/Header"
  import Sidebar from "@/components/parents/Sidebar"
+ import AuthProvider from "@/contexts/AuthProvider"
  
  
  export default function ParentsDashboardLayout({
@@ -10,8 +10,8 @@ import { usePathname } from "next/navigation"
  }: {
     children : React.ReactNode
  }){
-    const pathname = usePathname
     return (
+      <AuthProvider>
         <div className="flex h-screen overflow-hidden">
          <Sidebar />
          <div className="flex min-h-0 overflow-hidden flex-1 flex-col">
@@ -21,5 +21,6 @@ import { usePathname } from "next/navigation"
             </main>
          </div>
         </div>
+      </AuthProvider>
     )
  }
