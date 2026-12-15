@@ -1,7 +1,7 @@
 import { Activity, BookOpen, CalendarDays, CircleHelp, ClipboardCheck, ClipboardList, CreditCard, FileText, GraduationCap, LayoutDashboard, Megaphone, MoreHorizontal, ShieldCheck, Users, Wallet } from "lucide-react";
 import type { Role } from "@/lib/types";
 
-export const navMap: Record<Role, [string, [string, typeof LayoutDashboard][]][]> = {
+export const navMap: Partial<Record<Role, [string, [string, typeof LayoutDashboard][]][]>> = {
   
   Teacher: [
     ["MY DAY", [["Overview", LayoutDashboard], ["Timetable", CalendarDays]]],

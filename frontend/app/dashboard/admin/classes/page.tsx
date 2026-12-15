@@ -9,56 +9,51 @@ import {
   Plus,
   ChevronDown,
   Search,
+  LoaderCircle,
+  CheckCircle,
+  Trash,
+  Edit,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useDialogContext } from "@/contexts/DialogProvider";
+import { useClassStore } from "@/stores/classes.store";
+import { useEffect, useState } from "react";
+import * as api from "@/lib/api";
+import { toast } from "sonner";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default function Classes() {
-  const { setOpenCreateClassRoomModal } = useDialogContext();
-  const data = [
-    {
-      code: "CLS 101",
-      title: "JSS 1 Gold",
-      category: "Senior Arm",
-      name: "Mr. Ayodele Danjuma",
-      slots: "30 / 35 seats",
-    },
-    {
-      code: "CLS 102",
-      title: "JSS 1 Diamond",
-      category: "Junior Arm",
-      name: "Mrs. Nneka Okafor",
-      slots: "20 / 35 seats",
-    },
-    {
-      code: "CLS 201",
-      title: "JSS 2 Gold",
-      category: "Junior Arm",
-      name: "Mrs. Folashade Adeyemi",
-      slots: "32 / 35 seats",
-    },
-    {
-      code: "CLS 202",
-      title: "JSS 2 Diamond",
-      category: "Junior Arm",
-      name: "Mr. Chinedu Balogun",
-      slots: "29 / 35 seats",
-    },
-    {
-      code: "CLS 301",
-      title: "JSS 1 Science",
-      category: "Science Arm",
-      name: "Engr. Olufemi Sowore",
-      slots: "26 / 35 seats",
-    },
-    {
-      code: "CLS 302",
-      title: "JSS 2 Science",
-      category: "Science Arm",
-      name: "Dr. Hadiza Usman",
-      slots: "25 / 35 seats",
-    },
-  ];
+  const { setOpenCreateClassRoomModal, setOpenEditClassRoomModal } =
+    useDialogContext();
+  const { classes, setClasses } = useClassStore();
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const load = async () => {
+      setIsLoading(true);
+      try {
+        const access_token = localStorage.getItem("access_token");
+        const res = await api.class_.classControllerFindAllV1({
+          auth: access_token!,
+        });
+        if (res.data) {
+          setClasses(res.data);
+        } else {
+          toast.error("Unable to load classes", {
+            description: res.error.message,
+          });
+        }
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    void load();
+  }, [setClasses]);
 
   return (
     <div className="p-8 max-w-7xl mx-auto">
@@ -135,35 +130,66 @@ export default function Classes() {
         </div>
 
         <div className="divide-y divide-zinc-200">
-          {data.map((item, index) => (
+          {isLoading ? (
             <div
-              key={index}
-              className="grid grid-cols-12 items-center px-6 py-4 hover:bg-zinc-50/80 transition-colors"
+              className="flex items-center justify-center gap-2 px-6 py-10 text-sm text-zinc-500"
+              role="status"
             >
-              <div className="col-span-3 flex items-center gap-3">
-                <div className="w-8 h-8 rounded-md bg-zinc-100 flex items-center justify-center text-zinc-700 border border-zinc-200">
-                  <GraduationCap className="w-4 h-4" />
-                </div>
-                <span className="font-semibold text-sm text-zinc-900">
-                  {item.title}
-                </span>
-              </div>
-
-              <div className="col-span-4 text-sm text-zinc-700 font-medium">
-                {item.name}
-              </div>
-
-              <div className="col-span-3 text-sm text-zinc-600">
-                {item.slots}
-              </div>
-
-              <div className="col-span-2 flex justify-end">
-                <button className="w-8 h-8 rounded-md hover:bg-zinc-100 flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer">
-                  <Ellipsis className="w-4 h-4" />
-                </button>
-              </div>
+              <LoaderCircle className="h-4 w-4 animate-spin" />
+              Loading classrooms...
             </div>
-          ))}
+          ) : classes.length === 0 ? (
+            <div className="px-6 py-10 text-center text-sm text-zinc-500">
+              No classrooms found.
+            </div>
+          ) : (
+            classes.map((class_) => (
+              <div
+                key={class_.id}
+                className="grid grid-cols-12 items-center px-6 py-4 hover:bg-zinc-50/80 transition-colors"
+              >
+                <div className="col-span-3 flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-md bg-zinc-100 flex items-center justify-center text-zinc-700 border border-zinc-200">
+                    <GraduationCap className="w-4 h-4" />
+                  </div>
+                  <span className="font-semibold text-sm text-zinc-900">
+                    {class_.class.replaceAll("_", " ").toUpperCase()}{" "}
+                    {class_.classArm.toUpperCase()}
+                  </span>
+                </div>
+
+                <div className="col-span-4 text-sm text-zinc-700 font-medium">
+                  {class_.assignedStaff.user.firstName}{" "}
+                  {class_.assignedStaff.user.lastName}
+                </div>
+
+                <div className="col-span-3 text-sm text-zinc-600">
+                  {class_.classCapacity}
+                </div>
+
+                <div className="col-span-2 flex justify-end">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger>
+                      <button className="w-8 h-8 rounded-md hover:bg-zinc-100 flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer">
+                        <Ellipsis className="w-4 h-4" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className={"w-fit"}>
+                      <DropdownMenuItem
+                        onClick={() => setOpenEditClassRoomModal(class_.id)}
+                      >
+                        <Edit /> Edit Class Details
+                      </DropdownMenuItem>
+
+                      <DropdownMenuItem variant="destructive">
+                        <Trash /> Delete Class
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
 

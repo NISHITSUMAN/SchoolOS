@@ -20,7 +20,6 @@ export type ErrorResponseDto = {
 };
 
 export type LoginDto = {
-    role: 'root_admin' | 'school_admin' | 'teacher' | 'parent' | 'student';
     email: string;
     password: string;
 };
@@ -241,13 +240,22 @@ export type UpdateStaffDto = {
     password?: string;
 };
 
-export type CreateSchoolDto = {
+export type ShortSchoolResponseDto = {
+    id: string;
+    name: string;
+    motto: string;
+};
+
+export type SchoolResponseDto = {
+    id: string;
     name: string;
     motto: string;
     phoneNumber: string;
     email: string;
     address: string;
     ministryAccreditationNumber: string;
+    createdAt: Date;
+    updatedAt: Date;
 };
 
 export type UpdateSchoolDto = {
@@ -329,8 +337,8 @@ export type UpdateSubjectDto = {
 
 export type CreateAcademicSessionDto = {
     name: string;
-    startData: Date;
-    endData: Date;
+    startDate: Date;
+    endDate: Date;
     status: 'active' | 'inactive';
     schoolId: string;
 };
@@ -338,8 +346,8 @@ export type CreateAcademicSessionDto = {
 export type AcademicSessionResponseDto = {
     id: string;
     name: string;
-    startData: Date;
-    endData: Date;
+    startDate: Date;
+    endDate: Date;
     status: 'active' | 'inactive';
     schoolId: string;
     createdAt: Date;
@@ -352,8 +360,8 @@ export type UpdateAcademicSessionDto = {
 
 export type CreateAcademicTermDto = {
     name: string;
-    startData: Date;
-    endData: Date;
+    startDate: Date;
+    endDate: Date;
     status: 'active' | 'inactive';
     academicSessionId: string;
 };
@@ -361,8 +369,8 @@ export type CreateAcademicTermDto = {
 export type AcademicSessionBaseResponseDto = {
     id: string;
     name: string;
-    startData: Date;
-    endData: Date;
+    startDate: Date;
+    endDate: Date;
     status: 'active' | 'inactive';
     schoolId: string;
     createdAt: Date;
@@ -372,8 +380,8 @@ export type AcademicSessionBaseResponseDto = {
 export type AcademicTermResponseDto = {
     id: string;
     name: string;
-    startData: Date;
-    endData: Date;
+    startDate: Date;
+    endDate: Date;
     status: 'active' | 'inactive';
     academicSessionId: string;
     createdAt: Date;
@@ -855,72 +863,34 @@ export type SchoolsControllerFindAllV1Errors = {
 export type SchoolsControllerFindAllV1Error = SchoolsControllerFindAllV1Errors[keyof SchoolsControllerFindAllV1Errors];
 
 export type SchoolsControllerFindAllV1Responses = {
-    200: unknown;
+    200: Array<ShortSchoolResponseDto>;
 };
 
-export type SchoolsControllerCreateV1Data = {
-    body: CreateSchoolDto;
+export type SchoolsControllerFindAllV1Response = SchoolsControllerFindAllV1Responses[keyof SchoolsControllerFindAllV1Responses];
+
+export type SchoolsControllerFindMySchoolV1Data = {
+    body?: never;
     path?: never;
     query?: never;
-    url: '/api/v1/schools';
+    url: '/api/v1/schools/me';
 };
 
-export type SchoolsControllerCreateV1Errors = {
+export type SchoolsControllerFindMySchoolV1Errors = {
     '4XX': ErrorResponseDto;
     '5XX': ErrorResponseDto;
 };
 
-export type SchoolsControllerCreateV1Error = SchoolsControllerCreateV1Errors[keyof SchoolsControllerCreateV1Errors];
+export type SchoolsControllerFindMySchoolV1Error = SchoolsControllerFindMySchoolV1Errors[keyof SchoolsControllerFindMySchoolV1Errors];
 
-export type SchoolsControllerCreateV1Responses = {
-    201: unknown;
+export type SchoolsControllerFindMySchoolV1Responses = {
+    200: SchoolResponseDto;
 };
 
-export type SchoolsControllerRemoveV1Data = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/schools/{id}';
-};
-
-export type SchoolsControllerRemoveV1Errors = {
-    '4XX': ErrorResponseDto;
-    '5XX': ErrorResponseDto;
-};
-
-export type SchoolsControllerRemoveV1Error = SchoolsControllerRemoveV1Errors[keyof SchoolsControllerRemoveV1Errors];
-
-export type SchoolsControllerRemoveV1Responses = {
-    200: unknown;
-};
-
-export type SchoolsControllerFindOneV1Data = {
-    body?: never;
-    path: {
-        id: string;
-    };
-    query?: never;
-    url: '/api/v1/schools/{id}';
-};
-
-export type SchoolsControllerFindOneV1Errors = {
-    '4XX': ErrorResponseDto;
-    '5XX': ErrorResponseDto;
-};
-
-export type SchoolsControllerFindOneV1Error = SchoolsControllerFindOneV1Errors[keyof SchoolsControllerFindOneV1Errors];
-
-export type SchoolsControllerFindOneV1Responses = {
-    200: unknown;
-};
+export type SchoolsControllerFindMySchoolV1Response = SchoolsControllerFindMySchoolV1Responses[keyof SchoolsControllerFindMySchoolV1Responses];
 
 export type SchoolsControllerUpdateV1Data = {
     body: UpdateSchoolDto;
-    path: {
-        id: string;
-    };
+    path?: never;
     query?: never;
     url: '/api/v1/schools/{id}';
 };
@@ -933,8 +903,10 @@ export type SchoolsControllerUpdateV1Errors = {
 export type SchoolsControllerUpdateV1Error = SchoolsControllerUpdateV1Errors[keyof SchoolsControllerUpdateV1Errors];
 
 export type SchoolsControllerUpdateV1Responses = {
-    200: unknown;
+    200: SchoolResponseDto;
 };
+
+export type SchoolsControllerUpdateV1Response = SchoolsControllerUpdateV1Responses[keyof SchoolsControllerUpdateV1Responses];
 
 export type ClassControllerFindAllV1Data = {
     body?: never;

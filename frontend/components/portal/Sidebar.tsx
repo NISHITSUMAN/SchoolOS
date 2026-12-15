@@ -261,7 +261,7 @@ const parentSidebarNavigation: SidebarNavigation[] = [
 ];
 
 export default function Sidebar() {
-  const { user } = useAuthContext();
+  const { user, school } = useAuthContext();
   // const navigations = user?.role === "student" ? adminNavigations
   const navigations =
     user?.role === "school_admin"
@@ -278,7 +278,7 @@ export default function Sidebar() {
         <Image src={"/logo.png"} alt={"SchoolOS LOGO"} width={40} height={40} />
         <div className="">
           <h1 className="font-bold">SchoolOs</h1>
-          <p className="text-xs">Campus Operational Portal</p>
+          <p className="text-xs">{school?.name}</p>
         </div>
       </div>
 

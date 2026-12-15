@@ -3,7 +3,8 @@ import { create } from "zustand";
 
 interface AcademicSessionStore {
   academicSessions: AcademicSessionResponseDto[];
-  setAcademicSessions: (models: AcademicSessionResponseDto[]) => void;
+  addAcademicSession: (session: AcademicSessionResponseDto) => void;
+  setAcademicSessions: (sessions: AcademicSessionResponseDto[]) => void;
   updateAcademicSession: (
     id: string,
     session: Partial<AcademicSessionResponseDto>,
@@ -14,7 +15,11 @@ interface AcademicSessionStore {
 export const useAcademicSessionStore = create<AcademicSessionStore>()(
   (set) => ({
     academicSessions: [],
-    setAcademicSessions: (session) => set({ academicSessions: session }),
+    addAcademicSession: (session) =>
+      set((state) => ({
+        academicSessions: [...state.academicSessions, session],
+      })),
+    setAcademicSessions: (sessions) => set({ academicSessions: sessions }),
     updateAcademicSession: (id, session) =>
       set((state) => ({
         academicSessions: state.academicSessions.map((s) =>

@@ -11,10 +11,10 @@ export class CreateAcademicSessionDto implements Omit<
   name!: string;
   @ApiProperty()
   @IsDateString()
-  startData!: Date;
+  startDate!: Date;
   @ApiProperty()
   @IsDateString()
-  endData!: Date;
+  endDate!: Date;
   @ApiProperty({ enum: $Enums.AcademicSessionStatus, default: 'active' })
   @IsEnum($Enums.AcademicSessionStatus)
   status!: $Enums.AcademicSessionStatus;

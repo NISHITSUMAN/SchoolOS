@@ -27,7 +27,13 @@ export function SchoolDataProvider({ children }: { children: ReactNode }) {
       if (saved) {
         const parsed: unknown = JSON.parse(saved);
         if (!isSchoolData(parsed)) throw new Error("Saved demo data has an invalid format.");
-        setData(parsed);
+        setData({
+          ...initialSchoolData,
+          ...parsed,
+          announcements: parsed.announcements ?? initialSchoolData.announcements,
+          invoices: parsed.invoices ?? initialSchoolData.invoices,
+          parentRequests: parsed.parentRequests ?? initialSchoolData.parentRequests,
+        });
       }
       setStorageReady(true);
     } catch (error) {

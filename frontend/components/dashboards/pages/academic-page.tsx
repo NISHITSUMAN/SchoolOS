@@ -19,7 +19,7 @@ export function AcademicPage({ page, role, onNavigate }: { page: string; role: R
       <Card className="directory-card"><div className="feature-table-heading"><div><h2>{role === "Teacher" ? "Priya Nair’s teaching assignments" : "Teacher assignments"}</h2><p>Academic session · 2026/2027</p></div><span>{data.assignments.length} assignments</span></div>
         <div className="table-scroll"><Table className="data-table"><TableHeader><TableRow><TableHead>Teacher</TableHead><TableHead>Responsibility</TableHead><TableHead>Class / section</TableHead><TableHead>Subject</TableHead><TableHead>Session</TableHead></TableRow></TableHeader><TableBody>{data.assignments.map((item) => <TableRow key={item.id}><TableCell>{item.teacher}</TableCell><TableCell><Badge variant="secondary">{item.responsibility}</Badge></TableCell><TableCell>{item.classSection}</TableCell><TableCell>{item.subject}</TableCell><TableCell>{item.session}</TableCell></TableRow>)}</TableBody></Table></div>
       </Card>
-      {role === "School Admin" && <div className="form-actions"><Button onClick={() => onNavigate("Create assignment")}>Create teacher assignment</Button></div>}
+      {(role === "Admin" || role === "Principal") && <div className="form-actions"><Button onClick={() => onNavigate("Create assignment")}>Create teacher assignment</Button></div>}
     </section>;
   }
   const detail = page === "Academics"

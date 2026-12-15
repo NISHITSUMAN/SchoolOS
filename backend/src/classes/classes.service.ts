@@ -89,7 +89,10 @@ export class ClassService {
     if (!studentClass) throw new NotFoundException('Class not found');
 
     const assignedStaff = await this.prisma.staff.findUnique({
-      where: { id: staffId, user: { role: 'teacher' } },
+      where: {
+        id: staffId,
+        user: { OR: [{ role: 'teacher' }, { role: 'school_admin' }] },
+      },
     });
 
     if (!assignedStaff)

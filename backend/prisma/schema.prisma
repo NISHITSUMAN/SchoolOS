@@ -210,8 +210,8 @@ model AcademicSession {
   id String @id @default(uuid())
 
   name      String
-  startData DateTime
-  endData   DateTime
+  startDate DateTime
+  endDate   DateTime
   status    AcademicSessionStatus @default(active)
 
   school   School @relation(fields: [schoolId], references: [id], onDelete: Cascade, onUpdate: Cascade)
@@ -230,8 +230,8 @@ model AcademicTerm {
   id String @id @default(uuid())
 
   name      String
-  startData DateTime
-  endData   DateTime
+  startDate DateTime
+  endDate   DateTime
   status    AcademicTermStatus @default(active)
 
   academicSession   AcademicSession @relation(fields: [academicSessionId], references: [id], onDelete: Cascade, onUpdate: Cascade)

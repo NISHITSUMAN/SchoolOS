@@ -8,9 +8,9 @@ export class AcademicTermBaseResponse implements AcademicTerm {
   @ApiProperty()
   name!: string;
   @ApiProperty()
-  startData!: Date;
+  startDate!: Date;
   @ApiProperty()
-  endData!: Date;
+  endDate!: Date;
   @ApiProperty({ enum: $Enums.AcademicTermStatus })
   status!: $Enums.AcademicTermStatus;
   @ApiProperty()

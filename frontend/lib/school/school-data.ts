@@ -5,8 +5,8 @@ import type { DirectoryRow } from "@/lib/types";
 import { Item } from "radix-ui/accordion";
 
 export type Assignment = {
-    id: String;
-    teacher: String;
+    id: string;
+    teacher: string;
     responsibility: "Class Teacher" | "Subject Teacher";
     session: string;
     classSection: string;
@@ -14,18 +14,18 @@ export type Assignment = {
 };
 
 export type LearningAssignment = {
-    id: String;
-    title: String;
-    subject: String;
+    id: string;
+    title: string;
+    subject: string;
     classSection: string;
     dueDate: string;
-    description: String;
+    description: string;
 };
 
 export type StudentMark = {
-    id: String;
-    student: String;
-    subject: String;
+    id: string;
+    student: string;
+    subject: string;
     classSection: string;
     assessment: string;
     score: number;
@@ -39,6 +39,32 @@ export type Approval = {
   status: "Pending" | "Approved" | "Returned";
 };
 
+export type Invoice = {
+  id: string;
+  amount: number;
+  paid: number;
+};
+
+export type SchoolAnnouncement = {
+  id: string;
+  title: string;
+  message: string;
+  scope: "class" | "school";
+  classSection?: string;
+  audience: "All families" | "Teaching staff" | "All students" | "Parents and guardians";
+  author?: string;
+  postedAt: string;
+};
+
+export type ParentRequest = {
+  id: string;
+  student: string;
+  topic: string;
+  message: string;
+  status: "Received" | "Reviewed";
+  postedAt: string;
+};
+
 export type SchoolData = {
   students: DirectoryRow[];
   staff: DirectoryRow[];
@@ -46,19 +72,54 @@ export type SchoolData = {
   learningAssignments: LearningAssignment[];
   marks: StudentMark[];
   reviewedAssignments: string[];
-  attendance : Record<string, "Present" | "Absent" | "Late">;
+  attendance: Record<string, "Present" | "Absent" | "Late">;
   attendanceByDate?: Record<string, Record<string, "Present" | "Absent" | "Late">>;
   staffAttendanceByDate?: Record<string, Record<string, "Present" | "Absent" | "Late">>;
   approvals: Approval[];
-  //need things to be added as said in first comment of this file
-}; 
+  invoices: Invoice[];
+  announcements: SchoolAnnouncement[];
+  parentRequests: ParentRequest[];
+};
+
+type PersistedSchoolData = Omit<
+  SchoolData,
+  "announcements" | "invoices" | "parentRequests"
+> &
+  Partial<Pick<SchoolData, "announcements" | "invoices" | "parentRequests">>;
 
 export const initialSchoolData: SchoolData = {
-      approvals: [
+  approvals: [
     { id: "AP-01", title: "Year 10 mid-term results", detail: "Submitted by Priya Nair · 28 students", status: "Pending" },
     { id: "AP-02", title: "Sports Day announcement", detail: "For all students and families", status: "Pending" },
     { id: "AP-03", title: "Year 9 assessment schedule", detail: "Submitted by David Mensah", status: "Approved" },
   ],
+  invoices: [
+    { id: "INV-2026-001", amount: 240000, paid: 240000 },
+    { id: "INV-2026-002", amount: 240000, paid: 150000 },
+    { id: "INV-2026-003", amount: 240000, paid: 0 },
+  ],
+  announcements: [
+    {
+      id: "AN-01",
+      title: "School Sports Day",
+      message: "School Sports Day will take place on 31 October.",
+      scope: "school",
+      audience: "All families",
+      author: "School office",
+      postedAt: "28 Oct",
+    },
+    {
+      id: "AN-02",
+      title: "Year 10 mathematics assessment",
+      message: "The assessment is scheduled for Friday, 6 November.",
+      scope: "class",
+      classSection: "Year 10 · 10-A",
+      audience: "Teaching staff",
+      author: "Priya Nair",
+      postedAt: "29 Oct",
+    },
+  ],
+  parentRequests: [],
   students: [
     { name: "Maya Sharma", id: "ST-2026-0842", detail: "Year 10 · 10-A", status: "Active" },
     { name: "Daniel Okafor", id: "ST-2026-0839", detail: "Year 10 · 10-A", status: "Active" },
@@ -113,8 +174,6 @@ export const initialSchoolData: SchoolData = {
     },
   },
 
-  //We need to add things here as well as per first 2 comments
-
 };
 
 export function updateApproval(data: SchoolData, id: string, status: "Approved" | "Returned"): SchoolData {
@@ -128,10 +187,22 @@ export function updateApproval(data: SchoolData, id: string, status: "Approved" 
   };
 }
 
-export function isSchoolData(value: unknown): value is SchoolData {
+export function isSchoolData(value: unknown): value is PersistedSchoolData {
   if (!value || typeof value !== "object") return false;
   const data = value as Record<string, unknown>;
-  return ["students", "staff", "accounts", "assignments", "learningAssignments", "marks", "reviewedAssignments", "attendance"].every((key) => key in value)
-    && Boolean(data.attendance && typeof data.attendance === "object");
-
+  const requiredArrays = [
+    "students",
+    "staff",
+    "assignments",
+    "learningAssignments",
+    "marks",
+    "reviewedAssignments",
+    "approvals",
+  ];
+  const optionalArrays = ["announcements", "invoices", "parentRequests"];
+  return (
+    requiredArrays.every((key) => Array.isArray(data[key])) &&
+    optionalArrays.every((key) => data[key] === undefined || Array.isArray(data[key])) &&
+    Boolean(data.attendance && typeof data.attendance === "object")
+  );
 }

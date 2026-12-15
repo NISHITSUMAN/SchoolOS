@@ -1,34 +1,42 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Body, Patch, UseGuards } from '@nestjs/common';
 import { SchoolsService } from './schools.service';
-import { CreateSchoolDto } from './dto/create-school.dto';
-import { UpdateSchoolDto } from './dto/update-school.dto';
+import {
+  SchoolResponseDto,
+  ShortSchoolResponseDto,
+  UpdateSchoolDto,
+} from './dto/';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { JwtGuard, RolesGuard } from '../auth/guard';
+import { GetUser, Roles } from '../auth/decorators';
+import { type User } from '../../generated/prisma';
 
 @Controller('schools')
 export class SchoolsController {
   constructor(private readonly schoolsService: SchoolsService) {}
 
-  @Post()
-  create(@Body() createSchoolDto: CreateSchoolDto) {
-    return this.schoolsService.create(createSchoolDto);
-  }
-
+  @ApiOperation({ summary: 'Get all schools' })
+  @ApiResponse({ type: [ShortSchoolResponseDto], status: 200 })
   @Get()
   findAll() {
     return this.schoolsService.findAll();
   }
 
-  @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.schoolsService.findOne(+id);
+  @ApiOperation({ summary: 'Get users school' })
+  @ApiResponse({ type: SchoolResponseDto, status: 200 })
+  @ApiBearerAuth()
+  @UseGuards(JwtGuard, RolesGuard)
+  @Get('me')
+  findMySchool(@GetUser() user: User) {
+    return this.schoolsService.findMySchool(user);
   }
 
+  @ApiOperation({ summary: 'Update users school' })
+  @ApiResponse({ type: SchoolResponseDto, status: 200 })
+  @ApiBearerAuth()
+  @UseGuards(JwtGuard, RolesGuard)
+  @Roles(['school_admin'])
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateSchoolDto: UpdateSchoolDto) {
-    return this.schoolsService.update(+id, updateSchoolDto);
-  }
-
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.schoolsService.remove(+id);
+  update(@GetUser() user: User, @Body() updateSchoolDto: UpdateSchoolDto) {
+    return this.schoolsService.update(user, updateSchoolDto);
   }
 }

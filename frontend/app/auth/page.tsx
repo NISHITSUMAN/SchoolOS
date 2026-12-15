@@ -18,31 +18,26 @@ import { SubmitEvent, useState } from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 
-const schools = [
-  { label: "Select a school", value: null },
-  { label: "Test School 1", value: "apple" },
-  { label: "Test School 2", value: "banana" },
-  { label: "Test School 3", value: "blueberry" },
-  { label: "Test School 4", value: "grapes" },
-  { label: "Test School 5", value: "pineapple" },
-];
-
 function AuthPage() {
   const router = useRouter();
   const [registerFormData, setRegisterFormData] = useState<SignupDto>({
-    address: "123 Example Street, Ikeja, Lagos",
-    adminFirstName: "Ada",
-    adminLastName: "Okafor",
-    email: "ada.okafor@example.com",
-    ministryAccreditationNumber: "DEMO-ACC-001",
-    motto: "Learning for a brighter future",
-    name: "Bright Future Academy",
-    password: "DemoPass123!",
-    phoneNumber: "+2348012345678",
+    address: "",
+    adminFirstName: "",
+    adminLastName: "",
+    email: "",
+    ministryAccreditationNumber: "",
+    motto: "",
+    name: "",
+    password: "",
+    phoneNumber: "",
+  });
+  const [loginFormData, setLoginFormData] = useState<api.LoginDto>({
+    email: "",
+    password: "",
   });
 
   const [submitting, setSubmitting] = useState(false);
-  const [confirmPassword, setConfirmPassword] = useState("DemoPass123!");
+  const [confirmPassword, setConfirmPassword] = useState("");
 
   const handleRegister = async (e: SubmitEvent) => {
     e.preventDefault();
@@ -65,6 +60,28 @@ function AuthPage() {
     }
     setSubmitting(false);
   };
+
+  const handleLogin = async (e: SubmitEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+
+    console.log(loginFormData);
+
+    const res = await api.auth.authControllerLoginV1({
+      body: loginFormData,
+    });
+    if (res.error) {
+      console.log(res.error);
+      toast.error("Unable to login", {
+        description: res.error.message,
+      });
+    } else {
+      localStorage.setItem("access_token", res.data.access_token);
+      toast.success("Login Successfully");
+      router.push("/dashboard/admin");
+    }
+    setSubmitting(false);
+  };
   return (
     <div className="flex w-full justify-center bg-[#fcfdfe] py-20">
       <div className="w-[40%] space-y-5">
@@ -80,7 +97,7 @@ function AuthPage() {
           <p>Institution Onboarding & School Management</p>
         </div>
         <div className="border bg-white p-3 rounded-2xl">
-          <Tabs defaultValue={"register"}>
+          <Tabs defaultValue={"login"}>
             <TabsList className={"w-full"}>
               <TabsTrigger value={"login"}>
                 <LogIn /> Portal Signin
@@ -90,33 +107,35 @@ function AuthPage() {
               </TabsTrigger>
             </TabsList>
             <TabsContent value={"login"}>
-              <form action="">
+              <form action="" onSubmit={handleLogin}>
                 <FieldGroup>
-                  <Field>
-                    <FieldLabel>Select School Institution</FieldLabel>
-                    <Select items={schools}>
-                      <SelectTrigger className={"w-full"}>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {schools.map((school) => (
-                          <SelectItem key={school.value} value={school.value}>
-                            {school.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
                   <Field>
                     <FieldLabel>Email Address or Admission Number</FieldLabel>
                     <Input
                       type="text"
                       placeholder="Enter your email address or admission number"
+                      value={loginFormData.email}
+                      onChange={(e) =>
+                        setLoginFormData((prev) => ({
+                          ...prev,
+                          email: e.target.value,
+                        }))
+                      }
                     />
                   </Field>
                   <Field>
                     <FieldLabel>Password</FieldLabel>
-                    <Input type="password" placeholder="Enter your password" />
+                    <Input
+                      type="password"
+                      placeholder="Enter your password"
+                      value={loginFormData.password}
+                      onChange={(e) =>
+                        setLoginFormData((prev) => ({
+                          ...prev,
+                          password: e.target.value,
+                        }))
+                      }
+                    />
                   </Field>
                   <Field>
                     <div className="bg-[#f9fbfd] rounded-2xl p-3 flex gap-2">
@@ -136,15 +155,20 @@ function AuthPage() {
                     </div>
                   </Field>
                   <Field>
-                    <Button>
-                      Sign In <LogIn />
+                    <Button type="submit" disabled={submitting}>
+                      {submitting ? (
+                        <Loader className="animate-spin" />
+                      ) : (
+                        <CheckCircle />
+                      )}
+                      Login
                     </Button>
                   </Field>
                 </FieldGroup>
               </form>
             </TabsContent>
-            <TabsContent value={"register"} onSubmit={handleRegister}>
-              <form action="">
+            <TabsContent value={"register"}>
+              <form action="" onSubmit={handleRegister}>
                 <FieldGroup>
                   <FieldGroup>
                     <p className="font-semibold border-b">1. School Details</p>

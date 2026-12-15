@@ -13,7 +13,7 @@ export default function Home() {
    <Dedicated/>
    <CoreModules/>
    <Operations/>
-   <CampusLicensing/>
+   {/* <CampusLicensing/> */}
    </>
   );
 }

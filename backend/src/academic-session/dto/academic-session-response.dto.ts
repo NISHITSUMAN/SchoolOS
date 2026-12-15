@@ -7,9 +7,9 @@ export class AcademicSessionBaseResponseDto implements AcademicSession {
   @ApiProperty()
   name!: string;
   @ApiProperty()
-  startData!: Date;
+  startDate!: Date;
   @ApiProperty()
-  endData!: Date;
+  endDate!: Date;
   @ApiProperty({ enum: $Enums.AcademicSessionStatus })
   status!: $Enums.AcademicSessionStatus;
   @ApiProperty()

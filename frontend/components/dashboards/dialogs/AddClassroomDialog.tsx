@@ -1,3 +1,4 @@
+"use client";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -18,14 +19,124 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useAuthContext } from "@/contexts/AuthProvider";
 import { useDialogContext } from "@/contexts/DialogProvider";
+import * as api from "@/lib/api";
+import { StaffResponseDto } from "@/lib/api";
 import { useAcademicSessionStore } from "@/stores/academicSessions.store";
-import React from "react";
+import { useClassStore } from "@/stores/classes.store";
+import { Loader } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { toast } from "sonner";
+
+type SelectData<T extends string = string> = {
+  label: string;
+  value: T;
+};
+
+const classLevel: SelectData<api.CreateClassDto["class"]>[] = [
+  { label: "Grade 1", value: "grade_1" },
+  { label: "Grade 2", value: "grade_2" },
+  { label: "Grade 3", value: "grade_3" },
+  { label: "Grade 4", value: "grade_4" },
+  { label: "Grade 5", value: "grade_5" },
+  { label: "Grade 6", value: "grade_6" },
+  { label: "Grade 7", value: "grade_7" },
+  { label: "Grade 8", value: "grade_8" },
+  { label: "Grade 9", value: "grade_9" },
+  { label: "Grade 10", value: "grade_10" },
+  { label: "Grade 11", value: "grade_11" },
+  { label: "Grade 12", value: "grade_12" },
+];
+
+const classArm: SelectData<api.CreateClassDto["classArm"]>[] = [
+  { label: "Gold", value: "gold" },
+  { label: "Silver", value: "silver" },
+  { label: "Blue", value: "blue" },
+  { label: "Diamond", value: "diamond" },
+  { label: "Pearl", value: "pearl" },
+];
+
+type ClassroomFormData = Omit<api.CreateClassDto, "class" | "classArm"> & {
+  class: api.CreateClassDto["class"] | "";
+  classArm: api.CreateClassDto["classArm"] | "";
+};
+
+const isClassLevel = (value: string): value is api.CreateClassDto["class"] =>
+  classLevel.some((option) => option.value === value);
+
+const isClassArm = (value: string): value is api.CreateClassDto["classArm"] =>
+  classArm.some((option) => option.value === value);
 
 export default function AddClassroomDialog() {
   const { openCreateClassRoomModal, setOpenCreateClassRoomModal } =
     useDialogContext();
   const {} = useAcademicSessionStore();
+  const { school } = useAuthContext();
+  const { addClass } = useClassStore();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [inputData, setInputData] = useState<ClassroomFormData>({
+    class: "",
+    classArm: "",
+    classCapacity: 0,
+    roomLocation: "",
+    schoolId: school!.id,
+    staffId: "",
+  });
+
+  const [teachers, setTeachers] = useState<StaffResponseDto[]>([]);
+
+  useEffect(() => {
+    const load = async () => {
+      const access_token = localStorage.getItem("access_token");
+      const teacherRes = await api.staff.staffControllerFindAllV1({
+        auth: access_token!,
+      });
+      if (teacherRes.data) {
+        setTeachers(teacherRes.data);
+      } else {
+        toast.error("Unable to load teachers", {
+          description: teacherRes.error.message,
+        });
+      }
+    };
+    load();
+  }, []);
+
+  const handleSubmit = async () => {
+    if (
+      !inputData.classArm ||
+      !inputData.class ||
+      !inputData.classCapacity ||
+      !inputData.staffId
+    )
+      return toast.error("Fill in all fields");
+    setIsSubmitting(true);
+
+    const access_token = localStorage.getItem("access_token");
+
+    const res = await api.class_.classControllerCreateV1({
+      auth: access_token!,
+      body: {
+        class: inputData.class,
+        classArm: inputData.classArm,
+        classCapacity: inputData.classCapacity,
+        roomLocation: inputData.roomLocation,
+        schoolId: inputData.schoolId,
+        staffId: inputData.staffId,
+      },
+    });
+
+    if (res.data) {
+      toast.success("Class created");
+      addClass(res.data);
+      setOpenCreateClassRoomModal(false);
+    } else {
+      toast.error("Unable to create class", { description: res.error.message });
+    }
+    setIsSubmitting(false);
+  };
 
   return (
     <Dialog
@@ -45,54 +156,104 @@ export default function AddClassroomDialog() {
             <div className="grid grid-cols-2 gap-4">
               <Field>
                 <FieldLabel>Class Level</FieldLabel>
-                <Select>
+                <Select
+                  items={classLevel.map((c) => c)}
+                  value={inputData.class}
+                  onValueChange={(value) => {
+                    if (value && isClassLevel(value)) {
+                      setInputData((prev) => ({ ...prev, class: value }));
+                    }
+                  }}
+                >
                   <SelectTrigger>
-                    <SelectValue />
+                    <SelectValue placeholder="Select class" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem>JSS 1</SelectItem>
-                    <SelectItem>JSS 2</SelectItem>
-                    <SelectItem>JSS 3</SelectItem>
-                    <SelectItem>SSS 1</SelectItem>
-                    <SelectItem>SSS 2</SelectItem>
-                    <SelectItem>SSS 3</SelectItem>
+                    {classLevel.map((c) => (
+                      <SelectItem key={c.value} value={c.value}>
+                        {c.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </Field>
               <Field>
                 <FieldLabel>Arm</FieldLabel>
-                <Select>
+                <Select
+                  items={classArm.map((c) => c)}
+                  value={inputData.classArm}
+                  onValueChange={(value) => {
+                    if (value && isClassArm(value)) {
+                      setInputData((prev) => ({ ...prev, classArm: value }));
+                    }
+                  }}
+                >
                   <SelectTrigger>
-                    <SelectValue />
+                    <SelectValue placeholder="Select arm" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem>Gold</SelectItem>
-                    <SelectItem>Silver</SelectItem>
-                    <SelectItem>Diamond</SelectItem>
+                    {classArm.map((c) => (
+                      <SelectItem key={c.value} value={c.value}>
+                        {c.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </Field>
             </div>
             <Field>
               <FieldLabel>Class / Form Teacher</FieldLabel>
-              <Select>
+              <Select
+                items={teachers.map((t) => ({
+                  label: `${t.user.firstName} ${t.user.lastName}`,
+                  value: t.id,
+                }))}
+                value={inputData.staffId}
+                onValueChange={(value) =>
+                  setInputData((prev) => ({
+                    ...prev,
+                    staffId: value || "",
+                  }))
+                }
+              >
                 <SelectTrigger>
-                  <SelectValue />
+                  <SelectValue placeholder="Appoint a teacher" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem>Academic Session 2023/2024</SelectItem>
-                  <SelectItem>Academic Session 2024/2025</SelectItem>
-                  <SelectItem>Academic Session 2025/2026</SelectItem>
+                  {teachers.map((t) => (
+                    <SelectItem value={t.id} key={t.id}>
+                      {t.user.firstName} {t.user.lastName}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </Field>
             <Field>
               <FieldLabel>Seat Capacity (Students)</FieldLabel>
-              <Input type="number" placeholder="e.g 30" />
+              <Input
+                type="number"
+                placeholder="e.g 30"
+                value={inputData.classCapacity}
+                onChange={(event) =>
+                  setInputData((prev) => ({
+                    ...prev,
+                    classCapacity: Number(event.target.value),
+                  }))
+                }
+              />
             </Field>
-            <Field orientation="horizontal">
-              <Checkbox />
-              <FieldLabel>Set immediately as current active session</FieldLabel>
+            <Field>
+              <FieldLabel>Room Location</FieldLabel>
+              <Input
+                type="text"
+                value={inputData.roomLocation}
+                onChange={(event) =>
+                  setInputData((prev) => ({
+                    ...prev,
+                    roomLocation: event.target.value,
+                  }))
+                }
+              />
             </Field>
           </FieldGroup>
           <DialogFooter>
@@ -103,7 +264,13 @@ export default function AddClassroomDialog() {
                 </Button>
               }
             />
-            <Button type="submit">Add Term</Button>
+            <Button
+              type="submit"
+              disabled={isSubmitting}
+              onClick={handleSubmit}
+            >
+              {isSubmitting && <Loader className="animate-spin" />}Add Class
+            </Button>
           </DialogFooter>
         </DialogContent>
       </form>

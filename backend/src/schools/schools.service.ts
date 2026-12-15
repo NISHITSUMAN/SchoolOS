@@ -1,26 +1,52 @@
-import { Injectable } from '@nestjs/common';
-import { CreateSchoolDto } from './dto/create-school.dto';
-import { UpdateSchoolDto } from './dto/update-school.dto';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  SchoolResponseDto,
+  ShortSchoolResponseDto,
+  UpdateSchoolDto,
+} from './dto';
+import { PrismaService } from '../prisma/prisma.service';
+import { User } from '../../generated/prisma';
 
 @Injectable()
 export class SchoolsService {
-  create(createSchoolDto: CreateSchoolDto) {
-    return 'This action adds a new school';
+  constructor(private readonly prisma: PrismaService) {}
+
+  async findAll(): Promise<ShortSchoolResponseDto[]> {
+    const schools = await this.prisma.school.findMany({
+      select: { id: true, name: true, motto: true },
+    });
+    if (schools.length === 0) throw new NotFoundException('No school found');
+
+    return schools;
   }
 
-  findAll() {
-    return `This action returns all schools`;
+  async findMySchool(user: User): Promise<SchoolResponseDto> {
+    const school = await this.prisma.school.findFirst({
+      where: {
+        users: { some: { id: user.id } },
+      },
+    });
+
+    if (!school) throw new NotFoundException('School not found');
+
+    return school;
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} school`;
-  }
+  async update(
+    user: User,
+    updateSchoolDto: UpdateSchoolDto,
+  ): Promise<SchoolResponseDto> {
+    const school = await this.prisma.school.findFirst({
+      where: {
+        users: { some: { id: user.id } },
+      },
+    });
 
-  update(id: number, updateSchoolDto: UpdateSchoolDto) {
-    return `This action updates a #${id} school`;
-  }
+    if (!school) throw new NotFoundException('School not found');
 
-  remove(id: number) {
-    return `This action removes a #${id} school`;
+    return await this.prisma.school.update({
+      where: { id: school.id },
+      data: { ...updateSchoolDto },
+    });
   }
 }

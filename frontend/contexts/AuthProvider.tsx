@@ -4,9 +4,11 @@ import {
   StaffUserResponseDto,
   GuardianUserResponseDto,
   StudentUserResponseDto,
+  SchoolResponseDto,
 } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { toast } from "sonner";
 
 export type UserResponseDto =
   | AdminUserResponseDto
@@ -17,6 +19,8 @@ export type UserResponseDto =
 interface AuthContext {
   user: UserResponseDto | null;
   setUser: (user: UserResponseDto) => void;
+  school: SchoolResponseDto | null;
+  setSchool: (school: SchoolResponseDto) => void;
 }
 
 const AuthContext = createContext<AuthContext | null>(null);
@@ -34,34 +38,75 @@ export default function AuthProvider({
 }) {
   const router = useRouter();
   const [user, setUser] = useState<UserResponseDto | null>(null);
+  const [school, setSchool] = useState<SchoolResponseDto | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const load = async () => {
-      console.log("test");
       const access_token = localStorage.getItem("access_token");
-      if (!access_token) return router.push("/");
-
-      const userRes = await api.users.usersControllerFindMeV1({
-        auth: access_token,
-      });
-
-      if (userRes.error) {
-      } else {
-        setUser(userRes.data);
-        if (user?.role === "school_admin") router.push("/dashboard/admin");
-        if (user?.role === "parent") router.push("/dashboard/parent");
-        if (user?.role === "student") router.push("/dashboard/student");
-        if (user?.role === "teacher") router.push("/dashboard/staff");
+      if (!access_token) {
+        router.replace("/auth");
+        setIsLoading(false);
+        return;
       }
-      setIsLoading(false);
+
+      try {
+        const [userRes, schoolRes] = await Promise.all([
+          api.users.usersControllerFindMeV1({
+            auth: access_token,
+          }),
+          api.schools.schoolsControllerFindMySchoolV1({
+            auth: access_token,
+          }),
+        ]);
+
+        if (userRes.error) {
+          console.error("Failed to load authenticated user:", userRes.error);
+          toast.error("Unable to load your account", {
+            description: userRes.error.message,
+          });
+          router.replace("/auth");
+          return;
+        }
+
+        setUser(userRes.data);
+        if (schoolRes.error) {
+          console.error("Failed to load school:", schoolRes.error);
+          toast.error("Unable to load school", {
+            description: schoolRes.error.message,
+          });
+        } else {
+          setSchool(schoolRes.data);
+        }
+
+        if (userRes.data.role === "school_admin") {
+          router.push("/dashboard/admin");
+        }
+        if (userRes.data.role === "parent") {
+          router.push("/dashboard/parent");
+        }
+        if (userRes.data.role === "student") {
+          router.push("/dashboard/student");
+        }
+        if (userRes.data.role === "teacher") {
+          router.push("/dashboard/staff");
+        }
+      } catch (error) {
+        console.error("Failed to load authentication data:", error);
+        toast.error("Unable to load your account data", {
+          description:
+            error instanceof Error ? error.message : "Please try again.",
+        });
+        router.replace("/");
+      } finally {
+        setIsLoading(false);
+      }
     };
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
   return !isLoading ? (
-    <AuthContext.Provider value={{ user, setUser }}>
+    <AuthContext.Provider value={{ user, setUser, school, setSchool }}>
       {children}
     </AuthContext.Provider>
   ) : (

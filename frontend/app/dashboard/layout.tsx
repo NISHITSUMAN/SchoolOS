@@ -2,19 +2,18 @@
 import React from "react";
 import Header from "@/components/portal/Header";
 import Sidebar from "@/components/portal/Sidebar";
-import { usePathname } from "next/navigation";
 import AuthProvider from "@/contexts/AuthProvider";
 import DialogProvider from "@/contexts/DialogProvider";
 import AddAcademicSessionDialog from "@/components/dashboards/dialogs/AddAcademicSessionDialog";
 import AddAcademicTermDialog from "@/components/dashboards/dialogs/AddAcademicTermDialog";
 import AddClassroomDialog from "@/components/dashboards/dialogs/AddClassroomDialog";
+import EditClassroomDialog from "@/components/dashboards/dialogs/EditClassroomDialog";
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
   return (
     <AuthProvider>
       <DialogProvider>
@@ -30,6 +29,7 @@ export default function DashboardLayout({
         <AddAcademicSessionDialog />
         <AddAcademicTermDialog />
         <AddClassroomDialog />
+        <EditClassroomDialog />
       </DialogProvider>
     </AuthProvider>
   );

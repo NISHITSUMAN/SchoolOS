@@ -1,15 +1,35 @@
 "use client";
+// export const instant = false
 import { Button } from "@/components/ui/button";
-import { Calendar, Ellipsis, Plus } from "lucide-react";
+import { Calendar, CheckCircle, Ellipsis, Plus, Trash } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useEffect, useState } from "react";
 import { useDialogContext } from "@/contexts/DialogProvider";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { AcademicSessionResponseDto, AcademicTermResponseDto } from "@/lib/api";
 import { Skeleton } from "@/components/ui/skeleton";
 import * as api from "@/lib/api";
 import { useAcademicSessionStore } from "@/stores/academicSessions.store";
 import { useAcademicTermStore } from "@/stores/academicTerms.store";
+import { toast } from "sonner";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Badge } from "@/components/ui/badge";
+
+function getErrorMessage(error: unknown): string {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "message" in error &&
+    typeof error.message === "string"
+  ) {
+    return error.message;
+  }
+  return error instanceof Error ? error.message : "Please try again.";
+}
 
 export default function Session() {
   const [activeTab, setActiveTab] = useState("academic-sessions");
@@ -17,77 +37,97 @@ export default function Session() {
   const { academicTerms, setAcademicTerms } = useAcademicTermStore();
 
   const [isLoading, setIsLoading] = useState(true);
+  const [loadErrors, setLoadErrors] = useState<{
+    sessions: string | null;
+    terms: string | null;
+  }>({ sessions: null, terms: null });
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   const { setOpenCreateAcademicSessionModal, setOpenCreateAcademicTermModal } =
     useDialogContext();
 
-  const sessionsData = [
-    {
-      year: "2023/2024 Academic Year",
-      startDate: "11 Sept 2023",
-      endDate: "19 Jul 2024",
-      status: "Archived / Inactive",
-      Actions: <Ellipsis className="w-4 h-4" />,
-    },
-    {
-      year: "2024/2025 Academic Year",
-      startDate: "9 Sept 2024",
-      endDate: "18 Jul 2025",
-      status: "Current Active Session",
-      Actions: <Ellipsis className="w-4 h-4" />,
-    },
-  ];
-
-  const termsData = [
-    {
-      year: "First Term (2024/2025)",
-      startDate: "9 Sept 2024",
-      endDate: "15 Dec 2024",
-      status: "Completed",
-      Actions: <Ellipsis className="w-4 h-4" />,
-    },
-    {
-      year: "Second Term (2024/2025)",
-      startDate: "6 Jan 2025",
-      endDate: "10 Apr 2025",
-      status: "Current Active Term",
-      Actions: <Ellipsis className="w-4 h-4" />,
-    },
-    {
-      year: "Third Term (2024/2025)",
-      startDate: "28 Apr 2025",
-      endDate: "18 Jul 2025",
-      status: "Upcoming",
-      Actions: <Ellipsis className="w-4 h-4" />,
-    },
-  ];
-
   useEffect(() => {
     async function load() {
-      const access_token = localStorage.getItem("access_token");
-      const [academicSessionRes, academicTermRes] = await Promise.all([
-        api.academicSession.academicSessionControllerFindAllV1({
-          auth: access_token!,
-        }),
-        api.academicTerm.academicTermControllerFindAllV1({
-          auth: access_token!,
-        }),
-      ]);
+      setIsLoading(true);
+      setLoadErrors({ sessions: null, terms: null });
 
-      if (academicSessionRes.error || academicTermRes.error) {
-        //handle error
-        console.log(academicSessionRes.error, academicTermRes.error);
-      } else {
-        setAcademicSessions(academicSessionRes.data);
-        setAcademicTerms(academicTermRes.data);
+      try {
+        const accessToken = localStorage.getItem("access_token");
+        if (!accessToken) {
+          throw new Error("Your session has expired. Please sign in again.");
+        }
+
+        const [sessionResult, termResult] = await Promise.allSettled([
+          api.academicSession.academicSessionControllerFindAllV1({
+            auth: accessToken,
+          }),
+          api.academicTerm.academicTermControllerFindAllV1({
+            auth: accessToken,
+          }),
+        ]);
+        const sessionError =
+          sessionResult.status === "rejected"
+            ? getErrorMessage(sessionResult.reason)
+            : sessionResult.value.error
+              ? getErrorMessage(sessionResult.value.error)
+              : null;
+        const termError =
+          termResult.status === "rejected"
+            ? getErrorMessage(termResult.reason)
+            : termResult.value.error
+              ? getErrorMessage(termResult.value.error)
+              : null;
+
+        if (sessionError) {
+          setAcademicSessions([]);
+        } else {
+          setAcademicSessions(
+            sessionResult.status === "fulfilled"
+              ? (sessionResult.value.data ?? [])
+              : [],
+          );
+        }
+
+        if (termError) {
+          setAcademicTerms([]);
+        } else {
+          setAcademicTerms(
+            termResult.status === "fulfilled"
+              ? (termResult.value.data ?? [])
+              : [],
+          );
+        }
+
+        setLoadErrors({ sessions: sessionError, terms: termError });
+
+        if (sessionError) {
+          toast.error("Unable to load academic sessions", {
+            description: sessionError,
+          });
+        }
+        if (termError) {
+          toast.error("Unable to load academic terms", {
+            description: termError,
+          });
+        }
+      } catch (error) {
+        const message = getErrorMessage(error);
+        setAcademicSessions([]);
+        setAcademicTerms([]);
+        setLoadErrors({ sessions: message, terms: message });
+        toast.error("Unable to load sessions and terms", {
+          description: message,
+        });
+      } finally {
+        setIsLoading(false);
       }
-      setIsLoading(false);
     }
-    load()
-  }, [setAcademicSessions, setAcademicTerms]);
+    load();
+  }, [loadAttempt, setAcademicSessions, setAcademicTerms]);
 
-  const currentData =
-    activeTab === "academic-sessions" ? sessionsData : termsData;
+  const isSessionsTab = activeTab === "academic-sessions";
+  const currentData = isSessionsTab ? academicSessions : academicTerms;
+  const currentError = isSessionsTab ? loadErrors.sessions : loadErrors.terms;
 
   return (
     <div className="p-10">
@@ -117,20 +157,22 @@ export default function Session() {
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v)}>
         <TabsList>
           <TabsTrigger value={"academic-sessions"}>
-            Academic Sessions (2)
+            Academic Sessions ({academicSessions.length})
           </TabsTrigger>
-          <TabsTrigger value={"school-terms"}>School Terms (3)</TabsTrigger>
+          <TabsTrigger value={"school-terms"}>
+            School Terms ({academicTerms.length})
+          </TabsTrigger>
         </TabsList>
 
         <Input
           type="search"
           placeholder={`Search ${activeTab} (e.g. 2024/2025)...`}
-          className="my-5 w-[400px]"
+          className="my-5 w-100"
         />
 
         <div className="w-full mx-auto">
           <div className="w-full bg-white rounded-lg border border-zinc-200 shadow-2xs overflow-hidden">
-            <div className="grid grid-cols-12 hover:bg-zinc-100/50 bg-emerald-50/20 px-6 py-3 border-b border-zinc-200 text-xs font-semibold text-emerald-800/80 tracking-wider">
+            <div className="grid grid-cols-15 hover:bg-zinc-100/50 bg-emerald-50/20 px-6 py-3 border-b border-zinc-200 text-xs font-semibold text-emerald-800/80 tracking-wider">
               <div className="col-span-4 text-zinc-400">
                 {activeTab === "academic-sessions"
                   ? "Session Name"
@@ -138,59 +180,103 @@ export default function Session() {
               </div>
               <div className="col-span-3 text-zinc-400">Start Date</div>
               <div className="col-span-3 text-zinc-400">End Date</div>
+              <div className="col-span-3 text-zinc-400">Status</div>
               <div className="col-span-2 text-zinc-400 text-right">Actions</div>
             </div>
 
             <div className="divide-y divide-zinc-200">
-              {academicSessions.length === 0 && academicTerms.length === 0
-                ? Array.from({ length: 4 }, (_, index) => (
-                    <div
-                      key={index}
-                      className="grid grid-cols-12 items-center px-6 py-5"
-                    >
-                      <div className="col-span-4 flex items-center gap-2.5">
-                        <Skeleton className="h-4 w-4" />
-                        <Skeleton className="h-4 w-40" />
-                      </div>
-                      <div className="col-span-3">
-                        <Skeleton className="h-4 w-24" />
-                      </div>
-                      <div className="col-span-3">
-                        <Skeleton className="h-4 w-24" />
-                      </div>
-                      <div className="col-span-2 flex justify-end">
-                        <Skeleton className="h-8 w-8" />
-                      </div>
+              {isLoading ? (
+                Array.from({ length: 4 }, (_, index) => (
+                  <div
+                    key={index}
+                    className="grid grid-cols-12 items-center px-6 py-5"
+                  >
+                    <div className="col-span-4 flex items-center gap-2.5">
+                      <Skeleton className="h-4 w-4" />
+                      <Skeleton className="h-4 w-40" />
                     </div>
-                  ))
-                : currentData.map((item, index) => (
-                    <div
-                      key={index}
-                      className="grid grid-cols-12 items-center px-6 py-5 hover:bg-zinc-50/80 transition-colors"
-                    >
-                      <div className="col-span-4 flex items-center gap-2.5">
-                        <Calendar className="w-4 h-4 text-zinc-600" />
-                        <span className="text-xs font-medium text-zinc-800">
-                          {item.year}
-                        </span>
-                      </div>
-                      <div className="col-span-3">
-                        <span className="text-xs text-zinc-600">
-                          {item.startDate}
-                        </span>
-                      </div>
-                      <div className="col-span-3">
-                        <span className="text-xs text-zinc-600">
-                          {item.endDate}
-                        </span>
-                      </div>
-                      <div className="col-span-2 flex justify-end">
-                        <button className="w-8 h-8 rounded-md hover:bg-zinc-100 flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer">
-                          {item.Actions}
-                        </button>
-                      </div>
+                    <div className="col-span-3">
+                      <Skeleton className="h-4 w-24" />
                     </div>
-                  ))}
+                    <div className="col-span-3">
+                      <Skeleton className="h-4 w-24" />
+                    </div>
+                    <div className="col-span-2 flex justify-end">
+                      <Skeleton className="h-8 w-8" />
+                    </div>
+                  </div>
+                ))
+              ) : currentError ? (
+                <div className="px-6 py-8 text-center">
+                  <p className="text-sm text-zinc-600">{currentError}</p>
+                  <Button
+                    variant="outline"
+                    className="mt-4"
+                    onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+                  >
+                    Try again
+                  </Button>
+                </div>
+              ) : currentData.length === 0 ? (
+                <p className="px-6 py-8 text-center text-sm text-zinc-500">
+                  No {isSessionsTab ? "academic sessions" : "academic terms"}{" "}
+                  yet.
+                </p>
+              ) : (
+                currentData.map((item) => (
+                  <div
+                    key={item.id}
+                    className="grid grid-cols-15 items-center px-6 py-5 hover:bg-zinc-50/80 transition-colors"
+                  >
+                    <div className="col-span-4 flex items-center gap-2.5">
+                      <Calendar className="w-4 h-4 text-zinc-600" />
+                      <span className="text-xs font-medium text-zinc-800">
+                        {item.name}
+                      </span>
+                    </div>
+                    <div className="col-span-3">
+                      <span className="text-xs text-zinc-600">
+                        {new Date(item.startDate).toLocaleDateString()}
+                      </span>
+                    </div>
+                    <div className="col-span-3">
+                      <span className="text-xs text-zinc-600">
+                        {new Date(item.endDate).toLocaleDateString()}
+                      </span>
+                    </div>
+                    <div className="col-span-3">
+                      <Badge
+                        variant={
+                          item.status === "active" ? "default" : "secondary"
+                        }
+                        className="capitalize"
+                      >
+                        {item.status}
+                      </Badge>
+                    </div>
+
+                    <div className="col-span-2 flex justify-end">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger>
+                          <button className="w-8 h-8 rounded-md hover:bg-zinc-100 flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition-colors cursor-pointer">
+                            <Ellipsis className="w-4 h-4" />
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent className={"w-fit"}>
+                          {item.status !== "active" && (
+                            <DropdownMenuItem>
+                              <CheckCircle /> Set as current
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem variant="destructive">
+                            <Trash /> Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>
