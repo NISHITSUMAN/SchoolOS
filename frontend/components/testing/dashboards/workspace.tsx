@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { AnnouncementsPage } from "@/components/testing/dashboards/pages/announcements-page";
 import { AcademicPage } from "@/components/testing/dashboards/pages/academic-page";
 import { AttendancePage } from "@/components/testing/dashboards/pages/attendance-page";
@@ -18,14 +19,19 @@ import { descriptions, titleMap } from "@/lib/testing/dashboards/navigation";
 import type { Role } from "@/lib/testing/types";
 import { useAuthContext } from "@/contexts/AuthProvider";
 
-function WorkspaceContent({ initialRole }: { initialRole: Role }) {
-  const { user, school, signOut } = useAuthContext();
+type WorkspaceContentProps = {
+  initialRole: Role;
+  firstName: string;
+  accountName: string;
+  schoolName: string;
+  onSignOut: () => void;
+};
+
+function WorkspaceContent({ initialRole, firstName, accountName, schoolName, onSignOut }: WorkspaceContentProps) {
   const { storageError } = useSchoolData();
   const [page, setPage] = useState("Overview");
   const [mobileSidebar, setMobileSidebar] = useState(false);
   const role = initialRole;
-  if (!user) return null;
-
   function navigate(nextPage: string) {
     setPage(nextPage);
     setMobileSidebar(false);
@@ -33,8 +39,8 @@ function WorkspaceContent({ initialRole }: { initialRole: Role }) {
   }
 
   const pageTitle = page === "Overview" ? ({
-    Teacher: `Good morning, ${user.firstName}`,
-    Student: `Good morning, ${user.firstName}`,
+    Teacher: `Good morning, ${firstName}`,
+    Student: `Good morning, ${firstName}`,
   } satisfies Record<Role, string>)[role] : titleMap[page] ?? page;
   const description = page === "Overview"
     ? role === "Teacher" ? "Your timetable, teaching work and follow-ups for today."
@@ -68,13 +74,13 @@ function WorkspaceContent({ initialRole }: { initialRole: Role }) {
 
   return <WorkspaceShell
     role={role}
-    schoolName={school?.name ?? "SchoolOS"}
-    accountName={`${user.firstName} ${user.lastName}`}
+    schoolName={schoolName}
+    accountName={accountName}
     page={page}
     title={pageTitle}
     description={description}
     onNavigate={navigate}
-    onSignOut={signOut}
+    onSignOut={onSignOut}
     mobileSidebar={mobileSidebar}
     setMobileSidebar={setMobileSidebar}
     onSearch={() => {
@@ -88,6 +94,29 @@ function WorkspaceContent({ initialRole }: { initialRole: Role }) {
   </WorkspaceShell>;
 }
 
-export function Workspace({ initialRole = "Teacher" }: { initialRole?: Role }) {
-  return <SchoolDataProvider><WorkspaceContent initialRole={initialRole} /></SchoolDataProvider>;
+function AuthenticatedWorkspace({ initialRole }: { initialRole: Role }) {
+  const { user, school, signOut } = useAuthContext();
+  if (!user) return null;
+  return <WorkspaceContent
+    initialRole={initialRole}
+    firstName={user.firstName}
+    accountName={`${user.firstName} ${user.lastName}`}
+    schoolName={school?.name ?? "SchoolOS"}
+    onSignOut={signOut}
+  />;
+}
+
+export function Workspace({ initialRole = "Teacher", preview = false }: { initialRole?: Role; preview?: boolean }) {
+  const router = useRouter();
+  return <SchoolDataProvider>
+    {preview
+      ? <WorkspaceContent
+          initialRole={initialRole}
+          firstName={initialRole === "Teacher" ? "Priya" : "Maya"}
+          accountName={initialRole === "Teacher" ? "Priya Nair (sample)" : "Maya Sharma (sample)"}
+          schoolName="Apex Royal College · sample"
+          onSignOut={() => router.push("/preview")}
+        />
+      : <AuthenticatedWorkspace initialRole={initialRole} />}
+  </SchoolDataProvider>;
 }
