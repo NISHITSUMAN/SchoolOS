@@ -1,5 +1,5 @@
-import { Workspace } from "@/components/dashboards/workspace";
+import { redirect } from "next/navigation";
 
 export default function TeacherDashboardPage() {
-    return <Workspace initialRole="Teacher" />;
+  redirect("/dashboard/staff");
 }

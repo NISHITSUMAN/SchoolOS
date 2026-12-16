@@ -15,10 +15,8 @@ import {
   LucideIcon,
   Receipt,
   Settings,
-  User,
   User2,
   UserCheck,
-  UserCircle,
   Users,
 } from "lucide-react";
 import Image from "next/image";
@@ -118,47 +116,12 @@ const adminNavigations: SidebarNavigation[] = [
 
 const teacherSidebarNavigation: SidebarNavigation[] = [
   {
-    name: "Overview",
+    name: "Workspace",
     links: [
       {
         icon: LayoutDashboard,
-        link: "/dashboard",
+        link: "/dashboard/staff",
         text: "Dashboard",
-      },
-    ],
-  },
-  {
-    name: "Classroom Duties",
-    links: [
-      {
-        icon: ClipboardCheck,
-        link: "/classroom/attendance",
-        text: "Mark Attendance",
-      },
-      {
-        icon: Award,
-        link: "/classroom/scores",
-        text: "Enter Subject Scores",
-      },
-      {
-        icon: Users,
-        link: "/classroom/students",
-        text: "My Students",
-      },
-    ],
-  },
-  {
-    name: "School",
-    links: [
-      {
-        icon: Bell,
-        link: "/school/announcements",
-        text: "Announcements",
-      },
-      {
-        icon: User,
-        link: "/school/profile",
-        text: "My Profile",
       },
     ],
   },
@@ -166,47 +129,12 @@ const teacherSidebarNavigation: SidebarNavigation[] = [
 
 const studentSidebarNavigation: SidebarNavigation[] = [
   {
-    name: "Overview",
+    name: "Workspace",
     links: [
       {
         icon: LayoutDashboard,
-        link: "/dashboard",
+        link: "/dashboard/student",
         text: "Dashboard",
-      },
-    ],
-  },
-  {
-    name: "Academics",
-    links: [
-      {
-        icon: Award,
-        link: "/academics/report-card",
-        text: "My Report Card",
-      },
-      {
-        icon: ClipboardCheck,
-        link: "/academics/attendance",
-        text: "Attendance History",
-      },
-    ],
-  },
-  {
-    name: "Finance & Notices",
-    links: [
-      {
-        icon: Receipt,
-        link: "/finance/fees",
-        text: "School Fees & Invoices",
-      },
-      {
-        icon: Bell,
-        link: "/notices/announcements",
-        text: "Announcements",
-      },
-      {
-        icon: User,
-        link: "/notices/profile",
-        text: "Profile",
       },
     ],
   },
@@ -261,7 +189,7 @@ const parentSidebarNavigation: SidebarNavigation[] = [
 ];
 
 export default function Sidebar() {
-  const { user, school } = useAuthContext();
+  const { user, school, signOut } = useAuthContext();
   // const navigations = user?.role === "student" ? adminNavigations
   const navigations =
     user?.role === "school_admin"
@@ -327,7 +255,7 @@ export default function Sidebar() {
           </div>
         </div>
 
-        <Button variant={"destructive"}>
+        <Button variant={"destructive"} onClick={signOut}>
           <LogOut />
         </Button>
       </div>
