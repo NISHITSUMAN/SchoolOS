@@ -1,11 +1,12 @@
-"use client";
-import React from "react";
+import type { ReactNode } from "react";
 import AuthProvider from "@/contexts/AuthProvider";
+
+export const instant = false;
 
 export default function DashboardLayout({
   children,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return <AuthProvider>{children}</AuthProvider>;
 }

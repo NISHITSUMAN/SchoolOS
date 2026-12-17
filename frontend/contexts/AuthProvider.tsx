@@ -1,3 +1,5 @@
+"use client";
+
 import * as api from "@/lib/api";
 import {
   AdminUserResponseDto,
@@ -125,11 +127,22 @@ export default function AuthProvider({
     router.replace("/login");
   }, [router]);
 
-  return !isLoading && user && roleCanAccessPath(user.role, pathname) ? (
-    <AuthContext.Provider
-      value={{ user, setUser, school, setSchool, signOut }}
-    >
+  if (isLoading) {
+    return (
+      <main
+        className="grid min-h-screen place-items-center text-sm text-muted-foreground"
+        role="status"
+      >
+        Restoring your secure session...
+      </main>
+    );
+  }
+
+  if (!user || !roleCanAccessPath(user.role, pathname)) return null;
+
+  return (
+    <AuthContext.Provider value={{ user, setUser, school, setSchool, signOut }}>
       {children}
     </AuthContext.Provider>
-  ) : null;
+  );
 }
