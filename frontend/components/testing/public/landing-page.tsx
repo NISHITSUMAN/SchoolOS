@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Activity, ArrowRight, BookOpen, Check, CalendarDays, ClipboardCheck, CreditCard, FileText, LayoutDashboard, Megaphone, Menu, ShieldCheck, Users, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -18,6 +18,14 @@ const links = [
 export function Landing({ onLogin, onRegister }: { onLogin: () => void; onRegister: () => void }) {
   const [preview, setPreview] = useState<Role>("Teacher");
   const [mobileNav, setMobileNav] = useState(false);
+  useEffect(() => {
+    if (!mobileNav) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileNav(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [mobileNav]);
   const descriptions: Record<string, string> = {
     Teacher: "Your classes, teaching work and follow-ups.",
     Student: "Your timetable and work for today.",
@@ -34,8 +42,8 @@ export function Landing({ onLogin, onRegister }: { onLogin: () => void; onRegist
     <header className="marketing-header"><div className="marketing-header-inner"><Brand onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} />
       <nav className="desktop-links" aria-label="Main navigation">{links.map(([label, href]) => <a key={label} href={href}>{label}</a>)}</nav>
       <div className="header-ctas"><Button variant="ghost" onClick={onLogin}>Log in</Button><Button onClick={onRegister}>Register school</Button></div>
-      <Button variant="outline" size="icon" className="mobile-nav-button" aria-label={mobileNav ? "Close menu" : "Open menu"} onClick={() => setMobileNav((v) => !v)}>{mobileNav ? <X /> : <Menu />}</Button>
-      {mobileNav && <nav className="mobile-links" aria-label="Mobile navigation">{links.map(([label, href]) => <a key={label} href={href} onClick={() => setMobileNav(false)}>{label}</a>)}<Button variant="outline" onClick={onLogin}>Log in</Button><Button onClick={onRegister}>Register school</Button></nav>}
+      <Button variant="outline" size="icon" className="mobile-nav-button" aria-label={mobileNav ? "Close menu" : "Open menu"} aria-expanded={mobileNav} aria-controls="marketing-mobile-navigation" onClick={() => setMobileNav((v) => !v)}>{mobileNav ? <X /> : <Menu />}</Button>
+      {mobileNav && <nav id="marketing-mobile-navigation" className="mobile-links" aria-label="Mobile navigation">{links.map(([label, href]) => <a key={label} href={href} onClick={() => setMobileNav(false)}>{label}</a>)}<Button variant="outline" onClick={onLogin}>Log in</Button><Button onClick={onRegister}>Register school</Button></nav>}
     </div></header>
     <main>
       <section className="hero"><div className="container hero-inner"><span className="eyebrow"><i />A connected platform for school operations</span><h1>Run your entire school<br className="desktop-break" /> from one place.</h1><p>Manage students, academics, attendance, examinations, fees and communication through one connected school-management platform.</p><div className="hero-actions"><Button size="lg" onClick={onRegister}>Create your school <ArrowRight /></Button><Button size="lg" variant="outline" onClick={() => document.querySelector("#features")?.scrollIntoView({ behavior: "smooth" })}>Explore SchoolOS</Button></div><small>One school workspace. Clear access for every role.</small></div></section>

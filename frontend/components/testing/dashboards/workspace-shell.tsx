@@ -1,13 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Activity, ArrowDownLeft, Menu, Search, Users, X } from "lucide-react";
+import { Activity, ArrowDownLeft, Menu, Users, X } from "lucide-react";
 import { Button } from "@/components/testing/ui/button";
 import { Brand } from "@/components/testing/shared/brand";
 import { navMap } from "@/lib/testing/dashboards/navigation";
 import type { Role } from "@/lib/testing/types";
 
-export function WorkspaceShell({ role, schoolName, accountName, page, title, description, onNavigate, onSignOut, mobileSidebar, setMobileSidebar, onSearch, children }: {
+export function WorkspaceShell({ role, schoolName, accountName, page, title, description, onNavigate, onSignOut, mobileSidebar, setMobileSidebar, children }: {
   role: Role;
   schoolName: string;
   accountName: string;
@@ -18,7 +18,6 @@ export function WorkspaceShell({ role, schoolName, accountName, page, title, des
   onSignOut: () => void;
   mobileSidebar: boolean;
   setMobileSidebar: (open: boolean) => void;
-  onSearch: () => void;
   children: ReactNode;
 }) {
   return <div className="app-shell">
@@ -42,14 +41,12 @@ export function WorkspaceShell({ role, schoolName, accountName, page, title, des
         <Button className="mobile-menu" size="icon" variant="ghost" aria-label={mobileSidebar ? "Close navigation" : "Open navigation"} onClick={() => setMobileSidebar(!mobileSidebar)}>{mobileSidebar ? <X /> : <Menu />}</Button>
         <div className="breadcrumb">SchoolOS <span>/</span> {role} <span>/</span> {title}</div>
         <div className="header-tools">
-          <Button size="icon" variant="ghost" aria-label="Search current records" onClick={onSearch}><Search /></Button>
           <Button size="icon" variant="ghost" aria-label="View announcements" onClick={() => onNavigate("Announcements")}><Activity /></Button>
           <span className="workspace-account">{accountName}</span>
         </div>
       </header>
       <div className="workspace-content">
         <div className="page-heading"><div><h1>{title}</h1><p>{description}</p></div></div>
-        <div className="prototype-notice workspace-demo-notice"><strong>Preview interface · sample data only</strong>Changes here are stored in this browser and do not update SchoolOS records.</div>
         {children}
       </div>
   </main>
