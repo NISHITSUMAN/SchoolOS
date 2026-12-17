@@ -1,6 +1,8 @@
 # SchoolOS
 
-The operating system for school that handles student registration, teacher/staff management, classroom management, school fess payment, class attendance tracker, and so more
+The operating system for school that handles student registration, teacher/staff management, classroom management, school fess payment, class attendance tracker, and so more.
+
+![SchoolOS Dashboard](./marketing/Screenshot%20From%202026-12-12%2023-33-29.png)
 
 > This project is highly still under development with most features not added yet!
 
@@ -48,7 +50,7 @@ This is a monorepo with two workspaces managed with PNPM.
 
 1. Setup ENV
    In both `~/frontend` and `~/backend` there are `.env.example` included, you can copy those variables into a `.env` file in the `~/frontend` and `~/backend`.
-2. Intall the dependencies needed  for the  project to run
+2. Intall the dependencies needed for the project to run
 
    ```bash
    pnpm install
